@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cave Table Squad — Tweenslop Headbop</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #34d399;
+      border: 3px solid #0f172a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: grab;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #34d399;
+      border: 3px solid #0f172a;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      cursor: grab;
+    }
+
+    .stage-cave {
+      background: linear-gradient(170deg, #2d251f 0%, #3d332b 50%, #1c1714 100%);
+    }
+    .stage-neon {
+      background:
+        radial-gradient(circle at 30% 35%, rgba(16, 185, 129, 0.25) 0%, transparent 50%),
+        radial-gradient(circle at 75% 30%, rgba(236, 72, 153, 0.24) 0%, transparent 50%),
+        linear-gradient(160deg, #0f0b1e 0%, #1d1136 55%, #0f172a 100%);
+    }
+    .stage-studio {
+      background: radial-gradient(circle at 50% 45%, #f8fafc 0%, #e2e8f0 70%, #cbd5e1 100%);
+    }
+
+    #characterSvg {
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <div class="min-h-screen flex flex-col lg:flex-row max-w-6xl mx-auto p-3 sm:p-5 gap-4">
+
+    <!-- Stage / Animation Viewport -->
+    <div class="flex-1 flex flex-col rounded-3xl overflow-hidden border border-slate-800 bg-slate-900 shadow-2xl">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 bg-slate-900/90 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <span id="beatLed" class="w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#34d399] transition-transform duration-75"></span>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Cave Table Headbop</h1>
+          <span id="statusBadge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            120 BPM
+          </span>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-bg="cave" class="bg-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Cave</button>
+          <button type="button" data-bg="neon" class="bg-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Neon</button>
+          <button type="button" data-bg="studio" class="bg-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Studio</button>
+        </div>
+      </div>
+
+      <!-- SVG Stage -->
+      <div id="stageContainer" class="stage-cave relative flex-1 min-h-[380px] sm:min-h-[480px] flex items-center justify-center overflow-hidden p-3 sm:p-4 transition-colors duration-300">
+        <!-- Dynamic Beat Pulse Ring -->
+        <div id="beatRing" class="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-4 border-emerald-400/25 pointer-events-none opacity-0"></div>
+
+        <!-- Floating reaction bubble on click/boop -->
+        <div id="boopBubble" class="absolute top-6 right-6 px-3.5 py-1.5 rounded-2xl bg-emerald-400 text-slate-950 text-xs font-black tracking-wide shadow-lg opacity-0 pointer-events-none transition-all duration-150 z-10">
+          NICE 👍
+        </div>
+
+        <!-- Vector Scene SVG (Cave wall, plant, both boys, and table) -->
+        <svg id="characterSvg" viewBox="0 0 600 460" class="w-full max-w-[580px] h-auto rounded-2xl drop-shadow-[0_18px_24px_rgba(0,0,0,0.45)]" aria-label="Animated vector scene of two boys and a restaurant table headbopping">
+          <defs>
+            <linearGradient id="woodTable" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#9a5c32" />
+              <stop offset="55%" stop-color="#7c4522" />
+              <stop offset="100%" stop-color="#582e14" />
+            </linearGradient>
+            <linearGradient id="skinLight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fce0ce" />
+              <stop offset="100%" stop-color="#ebbca1" />
+            </linearGradient>
+            <linearGradient id="hairDirtyBlonde" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a88456" />
+              <stop offset="100%" stop-color="#785a35" />
+            </linearGradient>
+            <linearGradient id="greenJacket" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#14b8a6" />
+              <stop offset="45%" stop-color="#0f766e" />
+              <stop offset="100%" stop-color="#115e59" />
+            </linearGradient>
+            <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.65)" />
+              <stop offset="50%" stop-color="rgba(226,232,240,0.22)" />
+              <stop offset="100%" stop-color="rgba(255,255,255,0.55)" />
+            </linearGradient>
+          </defs>
+
+          <!-- CAVE ROCK WALL BACKGROUND -->
+          <g id="caveBackdrop" opacity="0.9">
+            <polygon points="0,0 140,0 110,120 0,150" fill="#3a3028" stroke="#261f1a" stroke-width="2" />
+            <polygon points="140,0 310,0 270,110 110,120" fill="#4a3e34" stroke="#261f1a" stroke-width="2" />
+            <polygon points="310,0 470,0 430,130 270,110" fill="#3e332a" stroke="#261f1a" stroke-width="2" />
+            <polygon points="470,0 600,0 600,140 430,130" fill="#52453a" stroke="#261f1a" stroke-width="2" />
+            <polygon points="0,150 110,120 180,250 0,290" fill="#2f2720" stroke="#1e1814" stroke-width="2" />
+            <polygon points="110,120 270,110 330,240 180,250" fill="#42372e" stroke="#1e1814" stroke-width="2" />
+            <polygon points="270,110 430,130 480,250 330,240" fill="#352c24" stroke="#1e1814" stroke-width="2" />
+            <polygon points="430,130 600,140 600,280 480,250" fill="#463a30" stroke="#1e1814" stroke-width="2" />
+            <!-- Warm cave spotlight -->
+            <ellipse cx="430" cy="140" rx="180" ry="120" fill="rgba(253, 224, 171, 0.12)" />
+          </g>
+
+          <!-- TALL BLACK PLANTER & TROPICAL PLANT -->
+          <g id="rigPlant" transform="translate(205, 315)">
+            <!-- Pot -->
+            <path d="M-26,-55 L26,-55 L20,30 L-20,30 Z" fill="#18181b" stroke="#09090b" stroke-width="2.5" />
+            <ellipse cx="0" cy="-55" rx="26" ry="7" fill="#27272a" stroke="#09090b" stroke-width="2" />
+            <path d="M-12,-48 L-10,18" stroke="rgba(255,255,255,0.18)" stroke-width="5" stroke-linecap="round" />
+            <!-- Leafy Stems -->
+            <g id="rigPlantLeaves" transform="translate(0, -55)">
+              <path d="M0,0 Q-12,-90 -35,-165" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round" />
+              <path d="M0,0 Q8,-85 18,-155" fill="none" stroke="#166534" stroke-width="4.5" stroke-linecap="round" />
+              <!-- Leaves -->
+              <path d="M-22,-110 Q-65,-135 -95,-110 Q-55,-95 -22,-110 Z" fill="#16a34a" stroke="#052e16" stroke-width="1.8" />
+              <path d="M-30,-145 Q-72,-185 -102,-165 Q-62,-140 -30,-145 Z" fill="#22c55e" stroke="#052e16" stroke-width="1.8" />
+              <path d="M-14,-135 Q25,-175 55,-155 Q15,-130 -14,-135 Z" fill="#15803d" stroke="#052e16" stroke-width="1.8" />
+              <path d="M12,-105 Q55,-125 82,-100 Q45,-88 12,-105 Z" fill="#16a34a" stroke="#052e16" stroke-width="1.8" />
+              <path d="M-4,-80 Q-48,-88 -74,-62 Q-35,-58 -4,-80 Z" fill="#15803d" stroke="#052e16" stroke-width="1.8" />
+            </g>
+          </g>
+
+          <!-- BOY 2 (BACKGROUND RIGHT - GREEN JACKET, PROFILE) -->
+          <g id="rigBoy2Root" transform="translate(465, 228)">
+            <!-- Gray Lattice Chair Back -->
+            <path d="M-66,-45 L-38,-55 L-32,12 L-58,20 Z" fill="#64748b" stroke="#1e293b" stroke-width="2.5" stroke-linejoin="round" />
+            <line x1="-58" y1="-30" x2="-38" y2="-36" stroke="#334155" stroke-width="2" />
+            <line x1="-55" y1="-12" x2="-35" y2="-18" stroke="#334155" stroke-width="2" />
+
+            <!-- Boy 2 Torso (Teal-Green Jacket) -->
+            <g id="rigBoy2Torso" transform="translate(0, 0)">
+              <path d="M-46,24 C-48,-18 -34,-54 -10,-62 L24,-58 C48,-46 56,-12 52,26 Z"
+                    fill="url(#greenJacket)" stroke="#042f2e" stroke-width="3" stroke-linejoin="round" />
+              <!-- Jacket Collar -->
+              <path d="M-24,-58 L-28,-74 L12,-70 L18,-54 Z" fill="#0d9488" stroke="#042f2e" stroke-width="2.5" stroke-linejoin="round" />
+              <!-- Shoulder/Sleeve Fold -->
+              <path d="M-28,-12 Q10,-28 46,-10" fill="none" stroke="#115e59" stroke-width="2.5" stroke-linecap="round" />
+
+              <!-- Boy 2 Head (Three-quarter / Profile looking right) -->
+              <g id="rigBoy2Head" transform="translate(2, -68)">
+                <!-- Neck -->
+                <path d="M-12,8 L-10,-12 L10,-12 L12,8 Z" fill="url(#skinLight)" stroke="#451a03" stroke-width="2.4" />
+                <!-- Head Silhouette -->
+                <path d="M-26,-28 C-28,-56 -10,-72 14,-70 C30,-68 38,-52 38,-36 L43,-28 L38,-22 C38,-12 34,-4 24,-2 C4,2 -22,-2 -26,-28 Z"
+                      fill="url(#skinLight)" stroke="#451a03" stroke-width="2.8" stroke-linejoin="round" />
+                <!-- Ear -->
+                <ellipse cx="-16" cy="-32" rx="5.5" ry="8" fill="#ebbca1" stroke="#451a03" stroke-width="2.2" />
+                <!-- Hair -->
+                <path d="M-30,-32 C-34,-64 -10,-80 18,-76 C32,-74 40,-60 36,-48 C24,-54 6,-54 -6,-42 C-14,-34 -20,-24 -28,-22 Z"
+                      fill="url(#hairDirtyBlonde)" stroke="#451a03" stroke-width="2.6" stroke-linejoin="round" />
+                <!-- Eye & Brow (profile) -->
+                <path d="M22,-42 L34,-41" stroke="#5c4028" stroke-width="2.8" stroke-linecap="round" />
+                <ellipse cx="28" cy="-34" rx="3.2" ry="2.6" fill="#1e293b" />
+                <!-- Mouth -->
+                <path d="M32,-14 L38,-14" stroke="#7c2d12" stroke-width="2" stroke-linecap="round" />
+              </g>
+            </g>
+          </g>
+
+          <!-- DIAGONAL WOODEN RESTAURANT TABLE & TABLEWARE -->
+          <g id="rigTable" transform="translate(300, 340)">
+            <!-- Wooden Tabletop -->
+            <polygon points="-140,120 310,-125 320,130 -130,130" fill="url(#woodTable)" stroke="#2e1608" stroke-width="3.5" stroke-linejoin="round" />
+            <!-- Table edge thickness -->
+            <polygon points="-140,120 310,-125 310,-112 -140,133" fill="#4a250f" stroke="#2e1608" stroke-width="2" />
+
+            <!-- Placemat 1 (Near Boy 1) -->
+            <g transform="translate(-15, 18) rotate(-28)">
+              <rect x="-65" y="-36" width="130" height="72" rx="4" fill="#6d6259" stroke="#3f3731" stroke-width="2" />
+              <!-- Fork -->
+              <path d="M-45,26 L18,26 M18,22 L28,22 M18,26 L28,26 M18,30 L28,30" stroke="#cbd5e1" stroke-width="2.2" stroke-linecap="round" />
+              <!-- White Plate 1 -->
+              <g id="rigPlate1" transform="translate(0, -6)">
+                <rect x="-50" y="-26" width="100" height="52" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5" />
+                <rect x="-38" y="-18" width="76" height="36" rx="10" fill="none" stroke="#e2e8f0" stroke-width="1.5" />
+              </g>
+            </g>
+
+            <!-- White Napkin in front of Plate 1 -->
+            <polygon points="-118,108 -32,68 -8,98 -96,120" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-linejoin="round" />
+
+            <!-- Placemat 2 (Near Boy 2) -->
+            <g transform="translate(175, -82) rotate(-28)">
+              <rect x="-58" y="-32" width="116" height="64" rx="4" fill="#6d6259" stroke="#3f3731" stroke-width="2" />
+              <!-- White Plate 2 -->
+              <g id="rigPlate2" transform="translate(0, -4)">
+                <rect x="-44" y="-22" width="88" height="44" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.2" />
+              </g>
+            </g>
+
+            <!-- Foreground Plate 3 (Bottom Right) -->
+            <g id="rigPlate3" transform="translate(220, 88) rotate(-25)">
+              <rect x="-60" y="-34" width="120" height="68" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5" />
+            </g>
+
+            <!-- Menu / Table Tent Stand -->
+            <g id="rigMenuStand" transform="translate(152, -32) rotate(-18)">
+              <polygon points="-24,18 24,18 18,-26 -18,-26" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+              <line x1="-10" y1="-12" x2="10" y2="-12" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" />
+              <line x1="-12" y1="-2" x2="12" y2="-2" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" />
+            </g>
+
+            <!-- STEMMED WINE/WATER GLASSES (Bounce & clink independently!) -->
+            <!-- Glass 1 (Center Left) -->
+            <g id="rigGlass1" transform="translate(65, -22)">
+              <ellipse cx="0" cy="24" rx="14" ry="5" fill="rgba(255,255,255,0.45)" stroke="#94a3b8" stroke-width="1.8" />
+              <line x1="0" y1="0" x2="0" y2="24" stroke="#cbd5e1" stroke-width="3" />
+              <path d="M-16,-34 L16,-34 C18,-10 12,2 0,2 C-12,2 -18,-10 -16,-34 Z" fill="url(#glassGrad)" stroke="#cbd5e1" stroke-width="2" />
+              <ellipse cx="0" cy="-34" rx="16" ry="4.5" fill="rgba(255,255,255,0.2)" stroke="#e2e8f0" stroke-width="1.8" />
+            </g>
+
+            <!-- Glass 2 (Back Center) -->
+            <g id="rigGlass2" transform="translate(92, -88) scale(0.86)">
+              <ellipse cx="0" cy="24" rx="14" ry="5" fill="rgba(255,255,255,0.45)" stroke="#94a3b8" stroke-width="1.8" />
+              <line x1="0" y1="0" x2="0" y2="24" stroke="#cbd5e1" stroke-width="3" />
+              <path d="M-16,-34 L16,-34 C18,-10 12,2 0,2 C-12,2 -18,-10 -16,-34 Z" fill="url(#glassGrad)" stroke="#cbd5e1" stroke-width="2" />
+              <ellipse cx="0" cy="-34" rx="16" ry="4.5" fill="rgba(255,255,255,0.2)" stroke="#e2e8f0" stroke-width="1.8" />
+            </g>
+
+            <!-- Glass 3 (Back Right) -->
+            <g id="rigGlass3" transform="translate(232, -112) scale(0.88)">
+              <ellipse cx="0" cy="24" rx="14" ry="5" fill="rgba(255,255,255,0.45)" stroke="#94a3b8" stroke-width="1.8" />
+              <line x1="0" y1="0" x2="0" y2="24" stroke="#cbd5e1" stroke-width="3" />
+              <path d="M-16,-34 L16,-34 C18,-10 12,2 0,2 C-12,2 -18,-10 -16,-34 Z" fill="url(#glassGrad)" stroke="#cbd5e1" stroke-width="2" />
+              <ellipse cx="0" cy="-34" rx="16" ry="4.5" fill="rgba(255,255,255,0.2)" stroke="#e2e8f0" stroke-width="1.8" />
+            </g>
+
+            <!-- Glass 4 (Front Right) -->
+            <g id="rigGlass4" transform="translate(268, -28) scale(1.05)">
+              <ellipse cx="0" cy="24" rx="14" ry="5" fill="rgba(255,255,255,0.45)" stroke="#94a3b8" stroke-width="1.8" />
+              <line x1="0" y1="0" x2="0" y2="24" stroke="#cbd5e1" stroke-width="3" />
+              <path d="M-16,-34 L16,-34 C18,-10 12,2 0,2 C-12,2 -18,-10 -16,-34 Z" fill="url(#glassGrad)" stroke="#cbd5e1" stroke-width="2" />
+              <ellipse cx="0" cy="-34" rx="16" ry="4.5" fill="rgba(255,255,255,0.2)" stroke="#e2e8f0" stroke-width="1.8" />
+            </g>
+          </g>
+
+          <!-- BOY 1 (FOREGROUND LEFT - WHITE T-SHIRT + THUMBS UP) -->
+          <g id="rigBoy1Root" transform="translate(135, 365)">
+            <!-- Dark Chair Back behind Boy 1 -->
+            <path d="M-95,-45 L-55,-62 L-45,75 L-88,92 Z" fill="#1e293b" stroke="#09090b" stroke-width="2.8" stroke-linejoin="round" />
+
+            <!-- Boy 1 Torso (White T-shirt) -->
+            <g id="rigBoy1Torso" transform="translate(0, 0)">
+              <path d="M-58,95 L-66,18 C-66,-22 -42,-58 -14,-64 L22,-64 C52,-54 74,-18 76,22 L62,95 Z"
+                    fill="#f8fafc" stroke="#1e293b" stroke-width="3.2" stroke-linejoin="round" />
+              <!-- T-shirt Collar & Folds -->
+              <path d="M-18,-64 Q4,-48 26,-64" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M-42,6 Q-30,28 -36,68" fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" />
+              <!-- Tiny chest logo -->
+              <rect x="6" y="-22" width="16" height="8" rx="2" fill="#3b82f6" opacity="0.7" />
+              <!-- Left Sleeve -->
+              <path d="M-64,6 L-44,68 L-16,60 L-28,-4" fill="#ffffff" stroke="#1e293b" stroke-width="2.8" stroke-linejoin="round" />
+
+              <!-- THUMBS-UP ARM & HAND -->
+              <g id="rigBoy1Thumb" transform="translate(46, 12)">
+                <!-- Forearm -->
+                <path d="M-8,28 L20,-18 L40,-6 L16,42 Z" fill="url(#skinLight)" stroke="#451a03" stroke-width="2.8" stroke-linejoin="round" />
+                <!-- Fist + Thumb Up -->
+                <g transform="translate(30, -18) rotate(-8)">
+                  <!-- Upright Thumb -->
+                  <path d="M-10,-8 L-14,-34 C-14,-42 -4,-42 -2,-34 L2,-10 Z" fill="url(#skinLight)" stroke="#451a03" stroke-width="2.6" stroke-linejoin="round" />
+                  <!-- Curled Fingers -->
+                  <rect x="-8" y="-12" width="24" height="26" rx="8" fill="url(#skinLight)" stroke="#451a03" stroke-width="2.6" />
+                  <line x1="2" y1="-4" x2="15" y2="-4" stroke="#9a5b40" stroke-width="1.8" stroke-linecap="round" />
+                  <line x1="2" y1="4" x2="15" y2="4" stroke="#9a5b40" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <!-- Boy 1 Head -->
+              <g id="rigBoy1Head" transform="translate(2, -68)">
+                <!-- Neck -->
+                <path d="M-16,10 L-14,-16 L16,-16 L18,10 Z" fill="url(#skinLight)" stroke="#451a03" stroke-width="2.8" />
+                <!-- Ears -->
+                <ellipse cx="-38" cy="-42" rx="7" ry="10" fill="url(#skinLight)" stroke="#451a03" stroke-width="2.6" />
+                <ellipse cx="38" cy="-42" rx="7" ry="10" fill="url(#skinLight)" stroke="#451a03" stroke-width="2.6" />
+                <!-- Face -->
+                <path d="M-36,-54 C-38,-88 -18,-106 2,-106 C22,-106 38,-88 38,-54 C38,-22 22,-4 2,-4 C-18,-4 -34,-22 -36,-54 Z"
+                      fill="url(#skinLight)" stroke="#451a03" stroke-width="3" />
+                <!-- Short Blonde-Brown Hair + Bangs -->
+                <path d="M-38,-50 C-42,-92 -18,-114 4,-114 C28,-114 44,-90 38,-50 C34,-66 28,-74 18,-76 L8,-70 L-2,-76 L-14,-70 L-24,-74 C-32,-68 -34,-60 -38,-50 Z"
+                      fill="url(#hairDirtyBlonde)" stroke="#451a03" stroke-width="2.8" stroke-linejoin="round" />
+
+                <!-- Deadpan / Chill Face -->
+                <g id="rigBoy1Face">
+                  <!-- Brows -->
+                  <g id="rigBoy1Brows">
+                    <path d="M-23,-58 Q-14,-61 -6,-57" fill="none" stroke="#5c4028" stroke-width="3" stroke-linecap="round" />
+                    <path d="M8,-57 Q17,-61 26,-58" fill="none" stroke="#5c4028" stroke-width="3" stroke-linecap="round" />
+                  </g>
+                  <!-- Eyes -->
+                  <g id="rigBoy1Eyes">
+                    <ellipse cx="-14" cy="-48" rx="6" ry="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+                    <circle cx="-13" cy="-48" r="2.6" fill="#1e293b" />
+                    <ellipse cx="16" cy="-48" rx="6" ry="4.5" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+                    <circle cx="15" cy="-48" r="2.6" fill="#1e293b" />
+                  </g>
+                  <!-- Nose -->
+                  <path d="M1,-46 L-1,-35 Q2,-32 6,-35" fill="none" stroke="#9a5b40" stroke-width="2.2" stroke-linecap="round" />
+                  <!-- Chill Smirk -->
+                  <path id="rigBoy1Mouth" d="M-7,-21 Q2,-18 11,-22" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round" />
+                </g>
+              </g>
+            </g>
+          </g>
+        </svg>
+
+        <!-- Bottom subtle hint -->
+        <div id="hintText" class="absolute bottom-3 left-4 text-[11px] font-medium text-white/60 pointer-events-none">
+          Click the scene to boop • Space to play/pause
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls Panel -->
+    <aside class="w-full lg:w-80 xl:w-96 flex flex-col gap-4 rounded-3xl border border-slate-800 bg-slate-900/95 p-5 shadow-2xl">
+      <div class="flex items-center gap-2.5">
+        <button id="playPauseBtn" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
+          <span id="playIcon">⏸</span>
+          <span id="playLabel">Pause</span>
+        </button>
+        <button id="tapTempoBtn" type="button" class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 font-bold text-sm border border-slate-700 transition">
+          Tap BPM
+        </button>
+      </div>
+
+      <!-- BPM Control -->
+      <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <label for="bpmSlider" class="text-xs font-bold uppercase tracking-wider text-slate-400">Tempo (BPM)</label>
+          <div class="flex items-center gap-1.5">
+            <button id="bpmMinus" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center">−</button>
+            <span id="bpmValue" class="w-14 text-center font-black text-lg text-emerald-400 tabular-nums">120</span>
+            <button id="bpmPlus" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center">+</button>
+          </div>
+        </div>
+        <input id="bpmSlider" type="range" min="40" max="220" value="120" step="1" />
+        <div class="grid grid-cols-4 gap-1.5 pt-1">
+          <button type="button" class="bpm-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-bpm="85">85 Chill</button>
+          <button type="button" class="bpm-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-bpm="120">120 Pop</button>
+          <button type="button" class="bpm-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-bpm="148">148 Fast</button>
+          <button type="button" class="bpm-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-bpm="185">185 Chaos</button>
+        </div>
+      </div>
+
+      <!-- Intensity Control -->
+      <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <label for="intensitySlider" class="text-xs font-bold uppercase tracking-wider text-slate-400">Headbop Intensity</label>
+          <span id="intensityValue" class="font-black text-lg text-amber-400 tabular-nums">500%</span>
+        </div>
+        <input id="intensitySlider" type="range" min="0" max="500" value="500" step="1" />
+        <div class="grid grid-cols-4 gap-1.5 pt-1">
+          <button type="button" class="int-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-int="75">Subtle</button>
+          <button type="button" class="int-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-int="135">Normal</button>
+          <button type="button" class="int-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-int="190">Extra</button>
+          <button type="button" class="int-preset py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-300" data-int="500">MAX</button>
+        </div>
+      </div>
+
+      <!-- Tweenslop Style & Audio -->
+      <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-4 space-y-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Tweenslop Curve</div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" class="style-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-style="snappy">Snappy Slop</button>
+          <button type="button" class="style-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700" data-style="jelly">Bouncy Jelly</button>
+          <button type="button" class="style-btn py-2 px-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40" data-style="unhinged">Unhinged</button>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between border-t border-slate-800/80">
+          <div>
+            <div class="text-xs font-bold text-slate-200">Beat Thump Audio</div>
+            <div class="text-[11px] text-slate-400">Synthesized kick synced to BPM</div>
+          </div>
+          <button id="audioToggleBtn" type="button" aria-pressed="false" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            Off
+          </button>
+        </div>
+      </div>
+
+      <!-- Phase Meter -->
+      <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-3.5">
+        <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400 mb-1.5">
+          <span>Beat Phase</span>
+          <span id="beatCountLabel" class="tabular-nums">Beat 1</span>
+        </div>
+        <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden">
+          <div id="phaseBar" class="h-full w-0 bg-gradient-to-r from-emerald-400 to-cyan-400 rounded-full"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        bpm: 120,
+        intensity: 500,
+        playing: true,
+        style: 'unhinged',
+        audioOn: false,
+        phase: 0,
+        beatCount: 0,
+        boopEnergy: 0,
+        lastTime: performance.now(),
+        tapTimes: []
+      };
+
+      const rigBoy1Root = document.getElementById('rigBoy1Root');
+      const rigBoy1Torso = document.getElementById('rigBoy1Torso');
+      const rigBoy1Thumb = document.getElementById('rigBoy1Thumb');
+      const rigBoy1Head = document.getElementById('rigBoy1Head');
+      const rigBoy1Brows = document.getElementById('rigBoy1Brows');
+      const rigBoy1Eyes = document.getElementById('rigBoy1Eyes');
+      const rigBoy1Face = document.getElementById('rigBoy1Face');
+      const rigBoy1Mouth = document.getElementById('rigBoy1Mouth');
+
+      const rigBoy2Root = document.getElementById('rigBoy2Root');
+      const rigBoy2Torso = document.getElementById('rigBoy2Torso');
+      const rigBoy2Head = document.getElementById('rigBoy2Head');
+
+      const rigTable = document.getElementById('rigTable');
+      const rigGlass1 = document.getElementById('rigGlass1');
+      const rigGlass2 = document.getElementById('rigGlass2');
+      const rigGlass3 = document.getElementById('rigGlass3');
+      const rigGlass4 = document.getElementById('rigGlass4');
+      const rigPlate1 = document.getElementById('rigPlate1');
+      const rigPlate2 = document.getElementById('rigPlate2');
+      const rigMenuStand = document.getElementById('rigMenuStand');
+      const rigPlantLeaves = document.getElementById('rigPlantLeaves');
+      const caveBackdrop = document.getElementById('caveBackdrop');
+
+      const beatLed = document.getElementById('beatLed');
+      const beatRing = document.getElementById('beatRing');
+      const statusBadge = document.getElementById('statusBadge');
+      const phaseBar = document.getElementById('phaseBar');
+      const beatCountLabel = document.getElementById('beatCountLabel');
+      const boopBubble = document.getElementById('boopBubble');
+      const characterSvg = document.getElementById('characterSvg');
+      const hintText = document.getElementById('hintText');
+
+      const bpmSlider = document.getElementById('bpmSlider');
+      const bpmValue = document.getElementById('bpmValue');
+      const bpmMinus = document.getElementById('bpmMinus');
+      const bpmPlus = document.getElementById('bpmPlus');
+      const tapTempoBtn = document.getElementById('tapTempoBtn');
+
+      const intensitySlider = document.getElementById('intensitySlider');
+      const intensityValue = document.getElementById('intensityValue');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playIcon = document.getElementById('playIcon');
+      const playLabel = document.getElementById('playLabel');
+      const audioToggleBtn = document.getElementById('audioToggleBtn');
+      const stageContainer = document.getElementById('stageContainer');
+
+      let audioCtx = null;
+      function playBeatKick(isDownbeat) {
+        if (!state.audioOn) return;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = isDownbeat ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(isDownbeat ? 150 : 120, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
+
+          const vol = Math.min(0.45, 0.14 + (state.intensity / 150) * 0.25);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } catch (e) {}
+      }
+
+      function evalBeatCurve(p, style) {
+        if (style === 'snappy') {
+          if (p < 0.14) {
+            const t = p / 0.14;
+            return t * t;
+          }
+          const t = (p - 0.14) / 0.86;
+          return Math.cos(t * Math.PI * 0.95) * 0.5 + 0.5 - Math.sin(t * Math.PI * 2.2) * 0.16 * (1 - t);
+        } else if (style === 'jelly') {
+          const env = Math.exp(-3.2 * p);
+          return Math.max(-0.22, Math.sin(p * Math.PI * 2.5) * env + (1 - p) * 0.35);
+        } else {
+          const slam = p < 0.1 ? (p / 0.1) : Math.exp(-4.2 * (p - 0.1));
+          const wobble = Math.sin(p * Math.PI * 4) * 0.28 * (1 - p);
+          return slam + wobble;
+        }
+      }
+
+      function setBpm(val) {
+        const clamped = Math.max(40, Math.min(220, Math.round(val)));
+        state.bpm = clamped;
+        bpmSlider.value = clamped;
+        bpmValue.textContent = clamped;
+        statusBadge.textContent = clamped + ' BPM';
+      }
+
+      function setIntensity(val) {
+        const clamped = Math.max(0, Math.min(500, Math.round(val)));
+        state.intensity = clamped;
+        intensitySlider.value = clamped;
+        intensityValue.textContent = clamped + '%';
+      }
+
+      function togglePlay() {
+        state.playing = !state.playing;
+        playIcon.textContent = state.playing ? '⏸' : '▶';
+        playLabel.textContent = state.playing ? 'Pause' : 'Play';
+        if (state.playing) {
+          state.lastTime = performance.now();
+        }
+      }
+
+      bpmSlider.addEventListener('input', (e) => setBpm(Number(e.target.value)));
+      bpmMinus.addEventListener('click', () => setBpm(state.bpm - 2));
+      bpmPlus.addEventListener('click', () => setBpm(state.bpm + 2));
+      intensitySlider.addEventListener('input', (e) => setIntensity(Number(e.target.value)));
+
+      document.querySelectorAll('.bpm-preset').forEach((btn) => {
+        btn.addEventListener('click', () => setBpm(Number(btn.dataset.bpm)));
+      });
+      document.querySelectorAll('.int-preset').forEach((btn) => {
+        btn.addEventListener('click', () => setIntensity(Number(btn.dataset.int)));
+      });
+
+      document.querySelectorAll('.style-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.style = btn.dataset.style;
+          document.querySelectorAll('.style-btn').forEach((b) => {
+            b.className = 'style-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
+          });
+          btn.className = 'style-btn py-2 px-2 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        });
+      });
+
+      document.querySelectorAll('.bg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const bg = btn.dataset.bg;
+          stageContainer.classList.remove('stage-cave', 'stage-neon', 'stage-studio');
+          stageContainer.classList.add('stage-' + bg);
+          caveBackdrop.style.display = bg === 'cave' ? 'block' : 'none';
+          hintText.className = bg === 'studio'
+            ? 'absolute bottom-3 left-4 text-[11px] font-medium text-slate-500 pointer-events-none'
+            : 'absolute bottom-3 left-4 text-[11px] font-medium text-white/60 pointer-events-none';
+          document.querySelectorAll('.bg-btn').forEach((b) => {
+            b.className = 'bg-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
+          });
+          btn.className = 'bg-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        });
+      });
+
+      playPauseBtn.addEventListener('click', togglePlay);
+
+      audioToggleBtn.addEventListener('click', () => {
+        state.audioOn = !state.audioOn;
+        audioToggleBtn.setAttribute('aria-pressed', String(state.audioOn));
+        audioToggleBtn.textContent = state.audioOn ? 'On' : 'Off';
+        audioToggleBtn.className = state.audioOn
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+        if (state.audioOn) playBeatKick(true);
+      });
+
+      tapTempoBtn.addEventListener('click', () => {
+        const now = performance.now();
+        state.tapTimes = state.tapTimes.filter((t) => now - t < 2000);
+        state.tapTimes.push(now);
+        if (state.tapTimes.length >= 2) {
+          let sum = 0;
+          for (let i = 1; i < state.tapTimes.length; i++) {
+            sum += state.tapTimes[i] - state.tapTimes[i - 1];
+          }
+          setBpm(60000 / (sum / (state.tapTimes.length - 1)));
+        }
+      });
+
+      const boopTexts = ['NICE 👍', 'CLINK! 🥂', 'VIBING', 'TABLE BOP!', 'COOL 👍'];
+      characterSvg.addEventListener('click', () => {
+        state.boopEnergy = 1.0;
+        boopBubble.textContent = boopTexts[Math.floor(Math.random() * boopTexts.length)];
+        boopBubble.style.opacity = '1';
+        boopBubble.style.transform = 'translateY(-6px) scale(1.08)';
+        setTimeout(() => {
+          boopBubble.style.opacity = '0';
+          boopBubble.style.transform = 'translateY(0) scale(1)';
+        }, 420);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'INPUT') {
+          e.preventDefault();
+          togglePlay();
+        }
+      });
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - state.lastTime) / 1000);
+        state.lastTime = now;
+
+        if (state.playing) {
+          const beatsPerSec = state.bpm / 60;
+          const prevPhase = state.phase;
+          state.phase = (state.phase + dt * beatsPerSec) % 1;
+
+          if (state.phase < prevPhase) {
+            state.beatCount += 1;
+            const isDownbeat = state.beatCount % 4 === 1;
+            beatCountLabel.textContent = 'Beat ' + (((state.beatCount - 1) % 4) + 1);
+            playBeatKick(isDownbeat);
+
+            beatLed.style.transform = 'scale(1.65)';
+            setTimeout(() => { beatLed.style.transform = 'scale(1)'; }, 90);
+
+            if (state.intensity > 5) {
+              beatRing.style.transition = 'none';
+              beatRing.style.opacity = String(Math.min(0.85, 0.25 + (state.intensity / 150) * 0.6));
+              beatRing.style.transform = 'scale(0.82)';
+              requestAnimationFrame(() => {
+                beatRing.style.transition = 'transform 0.35s ease-out, opacity 0.35s ease-out';
+                beatRing.style.transform = 'scale(1.35)';
+                beatRing.style.opacity = '0';
+              });
+            }
+          }
+        }
+
+        state.boopEnergy = Math.max(0, state.boopEnergy - dt * 3.2);
+
+        const amp = (state.intensity / 100) + state.boopEnergy * 0.85;
+        const p = state.phase;
+        const pLag = (p + 0.82) % 1;
+        const pOff = (p + 0.5) % 1;
+
+        const bounce = evalBeatCurve(p, state.style);
+        const lagBounce = evalBeatCurve(pLag, state.style);
+        const altBounce = evalBeatCurve(pOff, state.style);
+        const sideDir = (state.beatCount % 2 === 0 ? 1 : -1);
+
+        // Cheezedibbles-style snappy side-to-side whip (snaps hard onto the alternating side!)
+        const snapSide = sideDir * (1 - Math.exp(-9.5 * p) * 1.45);
+        const sway = (Math.sin((state.beatCount + p) * Math.PI) * 0.45 + snapSide * 0.55) * amp;
+        const lagSway = Math.sin((state.beatCount + p - 0.16) * Math.PI) * amp;
+
+        // 1. BOY 1 (Foreground Left, Thumbs Up) — MAX TWEENSLOP
+        const b1ScaleX = 1 + bounce * 0.125 * amp;
+        const b1ScaleY = Math.max(0.45, 1 - bounce * 0.11 * amp);
+        const b1X = 135 + sway * 24;
+        const b1Y = 365 - bounce * 22 * amp;
+        rigBoy1Root.setAttribute(
+          'transform',
+          `translate(${b1X.toFixed(2)}, ${b1Y.toFixed(2)}) scale(${b1ScaleX.toFixed(4)}, ${b1ScaleY.toFixed(4)})`
+        );
+        rigBoy1Torso.setAttribute(
+          'transform',
+          `rotate(${(sway * 14).toFixed(2)}) skewX(${(sway * 7.5).toFixed(2)})`
+        );
+        rigBoy1Thumb.setAttribute(
+          'transform',
+          `translate(${(46 + lagSway * 18).toFixed(2)}, ${(12 - lagBounce * 28 * amp).toFixed(2)}) rotate(${(-lagBounce * 30 * amp + lagSway * 22).toFixed(2)}) scale(${(1 + lagBounce * 0.12 * amp).toFixed(3)})`
+        );
+
+        const b1HeadX = 2 + sway * 16;
+        const b1HeadY = -68 + bounce * 30 * amp;
+        const b1HeadRot = sway * 24 + sideDir * bounce * 12 * amp;
+        rigBoy1Head.setAttribute(
+          'transform',
+          `translate(${b1HeadX.toFixed(2)}, ${b1HeadY.toFixed(2)}) rotate(${b1HeadRot.toFixed(2)}) skewX(${(sway * 6.5).toFixed(2)}) scale(${(1 + bounce * 0.14 * amp).toFixed(3)}, ${Math.max(0.42, 1 - bounce * 0.12 * amp).toFixed(3)})`
+        );
+        rigBoy1Face.setAttribute('transform', `translate(${(sway * 9).toFixed(2)}, ${(bounce * 4 * amp).toFixed(2)})`);
+        rigBoy1Brows.setAttribute('transform', `translate(0, ${(bounce * 7 * amp - state.boopEnergy * 9).toFixed(2)}) rotate(${(sway * 4).toFixed(2)})`);
+        rigBoy1Eyes.setAttribute('transform', `scale(${(1 + bounce * 0.08 * amp).toFixed(3)}, ${Math.max(0.30, 1 - bounce * 0.42 * amp).toFixed(3)})`);
+        rigBoy1Mouth.setAttribute('transform', `translate(0, ${(bounce * 3 * amp).toFixed(2)}) scale(${(1 + bounce * 0.15 * amp).toFixed(3)}, ${(1 + bounce * 0.45 * amp).toFixed(3)})`);
+
+        // 2. BOY 2 (Background Right, Green Jacket) — MAX COUNTER-SLOP
+        const b2ScaleX = 1 + bounce * 0.13 * amp;
+        const b2ScaleY = Math.max(0.45, 1 - bounce * 0.11 * amp);
+        const b2X = 465 - sway * 22;
+        const b2Y = 228 - bounce * 24 * amp;
+        rigBoy2Root.setAttribute(
+          'transform',
+          `translate(${b2X.toFixed(2)}, ${b2Y.toFixed(2)}) scale(${b2ScaleX.toFixed(4)}, ${b2ScaleY.toFixed(4)})`
+        );
+        rigBoy2Torso.setAttribute(
+          'transform',
+          `rotate(${(-sway * 15).toFixed(2)}) skewX(${(-sway * 7.5).toFixed(2)})`
+        );
+        const b2HeadX = 2 - sway * 14;
+        const b2HeadY = -68 + bounce * 28 * amp;
+        const b2HeadRot = -sway * 26 - sideDir * bounce * 14 * amp;
+        rigBoy2Head.setAttribute(
+          'transform',
+          `translate(${b2HeadX.toFixed(2)}, ${b2HeadY.toFixed(2)}) rotate(${b2HeadRot.toFixed(2)}) skewX(${(-sway * 5).toFixed(2)}) scale(${(1 + bounce * 0.14 * amp).toFixed(3)}, ${Math.max(0.42, 1 - bounce * 0.12 * amp).toFixed(3)})`
+        );
+
+        // 3. TABLE & TABLEWARE — FLYING GLASSES & ROCKING TABLE
+        const tblScaleX = 1 + bounce * 0.06 * amp;
+        const tblScaleY = Math.max(0.60, 1 - bounce * 0.06 * amp);
+        const tblX = 300 + sway * 12;
+        const tblY = 340 + bounce * 14 * amp;
+        rigTable.setAttribute(
+          'transform',
+          `translate(${tblX.toFixed(2)}, ${tblY.toFixed(2)}) rotate(${(sway * 4.2).toFixed(2)}) scale(${tblScaleX.toFixed(4)}, ${tblScaleY.toFixed(4)})`
+        );
+
+        const hop1 = lagBounce * 34 * amp;
+        const hop2 = altBounce * 30 * amp;
+        rigGlass1.setAttribute('transform', `translate(${(65 + lagSway * 14).toFixed(2)}, ${(-22 - hop1).toFixed(2)}) rotate(${(lagSway * 24 + sideDir * lagBounce * 14 * amp).toFixed(2)})`);
+        rigGlass2.setAttribute('transform', `translate(${(92 - lagSway * 13).toFixed(2)}, ${(-88 - hop2).toFixed(2)}) rotate(${(-lagSway * 26).toFixed(2)}) scale(0.86)`);
+        rigGlass3.setAttribute('transform', `translate(${(232 + lagSway * 13).toFixed(2)}, ${(-112 - hop1 * 0.9).toFixed(2)}) rotate(${(lagSway * 22).toFixed(2)}) scale(0.88)`);
+        rigGlass4.setAttribute('transform', `translate(${(268 - lagSway * 15).toFixed(2)}, ${(-28 - hop2 * 1.15).toFixed(2)}) rotate(${(-lagSway * 26).toFixed(2)}) scale(1.05)`);
+
+        rigPlate1.setAttribute('transform', `translate(${(lagSway * 9).toFixed(2)}, ${(-6 - lagBounce * 14 * amp).toFixed(2)}) rotate(${(lagSway * 7).toFixed(2)})`);
+        rigPlate2.setAttribute('transform', `translate(${(-lagSway * 9).toFixed(2)}, ${(-4 - altBounce * 14 * amp).toFixed(2)}) rotate(${(-lagSway * 7).toFixed(2)})`);
+        rigMenuStand.setAttribute('transform', `translate(${(152 + lagSway * 12).toFixed(2)}, ${(-32 - lagBounce * 20 * amp).toFixed(2)}) rotate(${(-18 + lagSway * 22).toFixed(2)})`);
+
+        // Background plant leaves whip side-to-side
+        rigPlantLeaves.setAttribute('transform', `translate(0, -55) rotate(${(lagSway * 14).toFixed(2)})`);
+
+        phaseBar.style.width = `${(p * 100).toFixed(1)}%`;
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
